@@ -12,6 +12,7 @@
 		32614D6AD7E439A7890C89AC /* VoiceMaster.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F70F0489F539203A7A1FBF5 /* VoiceMaster.swift */; };
 		32B12EB47A715199064BDFAC /* ReplyPCM.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF2E5D542A796D36553077B8 /* ReplyPCM.swift */; };
 		C9A2D3A799C7588240D56734 /* LocalTurnDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87FC82B3337243DCD7E605F3 /* LocalTurnDetector.swift */; };
+		81E0EDE1E65018E39AB943AA /* SegmentSplitter.swift in Sources */ = {isa = PBXBuildFile; fileRef = B714FCECADF3E3827708F8BD /* SegmentSplitter.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -19,6 +20,7 @@
 		26F3B4DB71AEA6FA8DE02C66 /* VoiceMaster.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = VoiceMaster.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		2F70F0489F539203A7A1FBF5 /* VoiceMaster.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceMaster.swift; sourceTree = "<group>"; };
 		87FC82B3337243DCD7E605F3 /* LocalTurnDetector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalTurnDetector.swift; sourceTree = "<group>"; };
+		B714FCECADF3E3827708F8BD /* SegmentSplitter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SegmentSplitter.swift; sourceTree = "<group>"; };
 		BE83F060F318620EF620F847 /* VoiceAudio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceAudio.swift; sourceTree = "<group>"; };
 		FF2E5D542A796D36553077B8 /* ReplyPCM.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReplyPCM.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -28,6 +30,7 @@
 			isa = PBXGroup;
 			children = (
 				87FC82B3337243DCD7E605F3 /* LocalTurnDetector.swift */,
+				B714FCECADF3E3827708F8BD /* SegmentSplitter.swift */,
 				FF2E5D542A796D36553077B8 /* ReplyPCM.swift */,
 				BE83F060F318620EF620F847 /* VoiceAudio.swift */,
 				2F70F0489F539203A7A1FBF5 /* VoiceMaster.swift */,
@@ -144,6 +147,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				C9A2D3A799C7588240D56734 /* LocalTurnDetector.swift in Sources */,
+				81E0EDE1E65018E39AB943AA /* SegmentSplitter.swift in Sources */,
 				32B12EB47A715199064BDFAC /* ReplyPCM.swift in Sources */,
 				06EFE625B08CBA6EC59A4E24 /* VoiceAudio.swift in Sources */,
 				32614D6AD7E439A7890C89AC /* VoiceMaster.swift in Sources */,
