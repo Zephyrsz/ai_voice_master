@@ -1,0 +1,339 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		06EFE625B08CBA6EC59A4E24 /* VoiceAudio.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE83F060F318620EF620F847 /* VoiceAudio.swift */; };
+		160DD201408824FBE8D09C47 /* wuying.der in Resources */ = {isa = PBXBuildFile; fileRef = 1238ED03A480D1A9FD109E6E /* wuying.der */; };
+		32614D6AD7E439A7890C89AC /* VoiceMaster.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F70F0489F539203A7A1FBF5 /* VoiceMaster.swift */; };
+		32B12EB47A715199064BDFAC /* ReplyPCM.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF2E5D542A796D36553077B8 /* ReplyPCM.swift */; };
+		C9A2D3A799C7588240D56734 /* LocalTurnDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87FC82B3337243DCD7E605F3 /* LocalTurnDetector.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		1238ED03A480D1A9FD109E6E /* wuying.der */ = {isa = PBXFileReference; path = wuying.der; sourceTree = "<group>"; };
+		26F3B4DB71AEA6FA8DE02C66 /* VoiceMaster.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = VoiceMaster.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		2F70F0489F539203A7A1FBF5 /* VoiceMaster.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceMaster.swift; sourceTree = "<group>"; };
+		87FC82B3337243DCD7E605F3 /* LocalTurnDetector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalTurnDetector.swift; sourceTree = "<group>"; };
+		BE83F060F318620EF620F847 /* VoiceAudio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceAudio.swift; sourceTree = "<group>"; };
+		FF2E5D542A796D36553077B8 /* ReplyPCM.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReplyPCM.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		168299460D40F49A88D3AE27 /* VoiceMaster */ = {
+			isa = PBXGroup;
+			children = (
+				87FC82B3337243DCD7E605F3 /* LocalTurnDetector.swift */,
+				FF2E5D542A796D36553077B8 /* ReplyPCM.swift */,
+				BE83F060F318620EF620F847 /* VoiceAudio.swift */,
+				2F70F0489F539203A7A1FBF5 /* VoiceMaster.swift */,
+				1238ED03A480D1A9FD109E6E /* wuying.der */,
+			);
+			path = VoiceMaster;
+			sourceTree = "<group>";
+		};
+		9F39AB190577F923D683B39B = {
+			isa = PBXGroup;
+			children = (
+				168299460D40F49A88D3AE27 /* VoiceMaster */,
+				B4EF85BE1FD961DE520C7C6B /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		B4EF85BE1FD961DE520C7C6B /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				26F3B4DB71AEA6FA8DE02C66 /* VoiceMaster.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		391313583A3E095E43B9CFF0 /* VoiceMaster */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AD295E0767A1F1F28A54F333 /* Build configuration list for PBXNativeTarget "VoiceMaster" */;
+			buildPhases = (
+				BFAB9CEDC8DF8D9ABE60C57B /* Sources */,
+				CB7F89F27FBEE67F36BF61AA /* Resources */,
+				7899D2B16BDE7B8CD8835355 /* Provision local credentials */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = VoiceMaster;
+			packageProductDependencies = (
+			);
+			productName = VoiceMaster;
+			productReference = 26F3B4DB71AEA6FA8DE02C66 /* VoiceMaster.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A41882C7B99143D050BFE147 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+				};
+			};
+			buildConfigurationList = 203A3F1D60608F2D28071C05 /* Build configuration list for PBXProject "VoiceMaster" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 9F39AB190577F923D683B39B;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = B4EF85BE1FD961DE520C7C6B /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				391313583A3E095E43B9CFF0 /* VoiceMaster */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		CB7F89F27FBEE67F36BF61AA /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				160DD201408824FBE8D09C47 /* wuying.der in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		7899D2B16BDE7B8CD8835355 /* Provision local credentials */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Provision local credentials";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/local-wuying.token",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "output=\"$SCRIPT_OUTPUT_FILE_0\"\nsource=\"$SRCROOT/demo_wuying/auth/bearer.token\"\nif [ -s \"$source\" ]; then\n  install -m 600 \"$source\" \"$output\"\nelif [ -f \"$output\" ]; then\n  unlink \"$output\"\nfi\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		BFAB9CEDC8DF8D9ABE60C57B /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C9A2D3A799C7588240D56734 /* LocalTurnDetector.swift in Sources */,
+				32B12EB47A715199064BDFAC /* ReplyPCM.swift in Sources */,
+				06EFE625B08CBA6EC59A4E24 /* VoiceAudio.swift in Sources */,
+				32614D6AD7E439A7890C89AC /* VoiceMaster.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		53F64A99C1F96F17381790C6 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		5AEE9E20DD40911266844DAC /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Connect to a Voice Master gateway on your local network.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Voice Master uses the microphone during voice conversations.";
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.voicemaster.app;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		66CF8F091CEA3E2FC7F6BF02 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Connect to a Voice Master gateway on your local network.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Voice Master uses the microphone during voice conversations.";
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.voicemaster.app;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		686A43463645191D70C556FC /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		203A3F1D60608F2D28071C05 /* Build configuration list for PBXProject "VoiceMaster" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				53F64A99C1F96F17381790C6 /* Debug */,
+				686A43463645191D70C556FC /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		AD295E0767A1F1F28A54F333 /* Build configuration list for PBXNativeTarget "VoiceMaster" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				66CF8F091CEA3E2FC7F6BF02 /* Debug */,
+				5AEE9E20DD40911266844DAC /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = A41882C7B99143D050BFE147 /* Project object */;
+}
