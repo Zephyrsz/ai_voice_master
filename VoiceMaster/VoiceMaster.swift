@@ -134,6 +134,18 @@ final class Conversation: ObservableObject {
     private var modelHost = ""
     private var language = "auto"
     private static let speechConcurrency = 3
+    /// The reply is read aloud, so anything a voice cannot pronounce has to stay out of it.
+    private static let spokenStyle = """
+        你的回复会被直接转换成语音朗读给用户。以下规则优先于其他任何指令：
+        1. 始终使用用户最后一句话所用的语言回答。用户说中文就用中文回答，用户说英文就用英文回答，不要自行切换成别的语言。
+        2. 直接回答，不要复述、翻译或评论用户的问题，也不要提到这些要求。
+        3. 只输出可以朗读的纯文本，不要使用任何 emoji 或表情符号。
+        4. 不要使用 Markdown 或其他排版符号，包括星号、井号、反引号、下划线、破折号列表、编号列表和表格。
+        5. 只使用正常的标点符号：逗号、句号、问号、感叹号、顿号、冒号、分号。
+        6. 需要分点说明时，用“第一”“第二”“另外”“最后”这样的口语连接词，不要用符号表示层级。
+        7. 用自然的口语短句回答，先说结论，除非用户要求详细说明，否则保持简短。
+        8. 网址、代码和公式不适合朗读，请用一句话描述它们的内容。
+        """
     private var lastProgress = Date()
     private var stitcher = OrderedPCM()
 
@@ -364,7 +376,7 @@ final class Conversation: ObservableObject {
         return socket
     }
 
-    /// Synthesizes one segment on its own connection, handing audio to the player as frames arrive.
+    /// Synthesizes one segment on its own connection and queues its audio for playback once complete.
     private func synthesize(_ text: String, segment: Int, socket: Socket?, id: UUID) async throws {
         var socket = socket
         var attempts = 0
@@ -382,7 +394,7 @@ final class Conversation: ObservableObject {
                     progress()
                     switch frame {
                     case let .data(pcm):
-                        try deliver(stitcher.append(pcm, segment: segment))
+                        stitcher.append(pcm, segment: segment)
                     case .string:
                         if try Socket.decode(frame)["type"] as? String == "done" {
                             try deliver(stitcher.finish(segment: segment))
@@ -411,6 +423,17 @@ final class Conversation: ObservableObject {
         }
     }
 
+    /// Recent history with the speaking rules attached to the latest user turn. The gateway adds its own
+    /// English system prompt, and a second system message makes the model answer Chinese in English.
+    private func spokenMessages() -> [[String: String]] {
+        var recent = Array(history.suffix(24))
+        if let last = recent.lastIndex(where: { $0["role"] == "user" }) {
+            let rules = Self.spokenStyle.replacingOccurrences(of: "\n", with: " ")
+            recent[last]["content"] = "（回复要求：\(rules)）\n\n" + (recent[last]["content"] ?? "")
+        }
+        return recent
+    }
+
     private func answer(_ id: UUID) async throws {
         let index = messages.count
         assistantIndex = index
@@ -419,7 +442,7 @@ final class Conversation: ObservableObject {
         defer { llm.close() }
         try await llm.send([
             "model": "Qwen/Qwen4-35B-A3B-FP8", "stream": true,
-            "messages": Array(history.suffix(24)), "max_tokens": 512,
+            "messages": spokenMessages(), "max_tokens": 512,
             "chat_template_kwargs": ["enable_thinking": false, "reasoning_effort": "off"],
         ])
         // Connect to TTS while the model is still thinking, so the first segment goes out at once.
