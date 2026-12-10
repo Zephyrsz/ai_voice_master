@@ -6,7 +6,8 @@ final class VoiceAudio {
     private let playbackFormat = AVAudioFormat(standardFormatWithSampleRate: 24_000, channels: 1)!
     private var generation = 0
     private var tapInstalled = false
-    private(set) var hasPendingPlayback = false
+    private var pendingBuffers = 0
+    var hasPendingPlayback: Bool { pendingBuffers > 0 }
     private(set) var summary = ""
 
     func start(echoCancellation: Bool, frame: @escaping (Data, Double) -> Void) throws {
@@ -47,7 +48,8 @@ final class VoiceAudio {
             + (input.isVoiceProcessingEnabled ? "on" : "off")
     }
 
-    func playReply(_ data: Data) throws {
+    /// Queues PCM s16le behind whatever is already scheduled, so successive calls play back to back.
+    func play(_ data: Data) throws {
         let count = data.count / 2
         guard count > 0 else { return }
         guard engine?.isRunning == true,
@@ -63,20 +65,20 @@ final class VoiceAudio {
             }
         }
 
-        hasPendingPlayback = true
+        pendingBuffers += 1
         let current = generation
         player.scheduleBuffer(buffer, completionCallbackType: .dataPlayedBack) { [weak self] _ in
             DispatchQueue.main.async {
                 guard let self, self.generation == current else { return }
-                self.hasPendingPlayback = false
+                self.pendingBuffers -= 1
             }
         }
-        player.play()
+        if !player.isPlaying { player.play() }
     }
 
     func flush() {
         generation += 1
-        hasPendingPlayback = false
+        pendingBuffers = 0
         player.stop()
     }
 

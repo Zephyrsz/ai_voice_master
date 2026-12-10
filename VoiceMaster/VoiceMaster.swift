@@ -421,7 +421,7 @@ final class Conversation: ObservableObject {
             let pcm = try await reader.value
             try check(id)
             status = "正在朗读"
-            try audio.playReply(pcm)
+            try audio.play(pcm)
             while audio.hasPendingPlayback {
                 try await Task.sleep(for: .milliseconds(25))
                 try check(id)
