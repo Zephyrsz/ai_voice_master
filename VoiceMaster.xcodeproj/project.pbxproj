@@ -10,7 +10,6 @@
 		06EFE625B08CBA6EC59A4E24 /* VoiceAudio.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE83F060F318620EF620F847 /* VoiceAudio.swift */; };
 		160DD201408824FBE8D09C47 /* wuying.der in Resources */ = {isa = PBXBuildFile; fileRef = 1238ED03A480D1A9FD109E6E /* wuying.der */; };
 		32614D6AD7E439A7890C89AC /* VoiceMaster.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F70F0489F539203A7A1FBF5 /* VoiceMaster.swift */; };
-		32B12EB47A715199064BDFAC /* ReplyPCM.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF2E5D542A796D36553077B8 /* ReplyPCM.swift */; };
 		C9A2D3A799C7588240D56734 /* LocalTurnDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87FC82B3337243DCD7E605F3 /* LocalTurnDetector.swift */; };
 		7A8AF3C79744F99176064F0A /* OrderedPCM.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BC658B4626397CD8A110717 /* OrderedPCM.swift */; };
 		81E0EDE1E65018E39AB943AA /* SegmentSplitter.swift in Sources */ = {isa = PBXBuildFile; fileRef = B714FCECADF3E3827708F8BD /* SegmentSplitter.swift */; };
@@ -24,7 +23,6 @@
 		0BC658B4626397CD8A110717 /* OrderedPCM.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrderedPCM.swift; sourceTree = "<group>"; };
 		B714FCECADF3E3827708F8BD /* SegmentSplitter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SegmentSplitter.swift; sourceTree = "<group>"; };
 		BE83F060F318620EF620F847 /* VoiceAudio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceAudio.swift; sourceTree = "<group>"; };
-		FF2E5D542A796D36553077B8 /* ReplyPCM.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReplyPCM.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -34,7 +32,6 @@
 				87FC82B3337243DCD7E605F3 /* LocalTurnDetector.swift */,
 				0BC658B4626397CD8A110717 /* OrderedPCM.swift */,
 				B714FCECADF3E3827708F8BD /* SegmentSplitter.swift */,
-				FF2E5D542A796D36553077B8 /* ReplyPCM.swift */,
 				BE83F060F318620EF620F847 /* VoiceAudio.swift */,
 				2F70F0489F539203A7A1FBF5 /* VoiceMaster.swift */,
 				1238ED03A480D1A9FD109E6E /* wuying.der */,
@@ -152,7 +149,6 @@
 				C9A2D3A799C7588240D56734 /* LocalTurnDetector.swift in Sources */,
 				7A8AF3C79744F99176064F0A /* OrderedPCM.swift in Sources */,
 				81E0EDE1E65018E39AB943AA /* SegmentSplitter.swift in Sources */,
-				32B12EB47A715199064BDFAC /* ReplyPCM.swift in Sources */,
 				06EFE625B08CBA6EC59A4E24 /* VoiceAudio.swift in Sources */,
 				32614D6AD7E439A7890C89AC /* VoiceMaster.swift in Sources */,
 			);

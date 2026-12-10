@@ -133,6 +133,8 @@ final class Conversation: ObservableObject {
     private var retry = false
     private var modelHost = ""
     private var language = "auto"
+    private var lastProgress = Date()
+    private var stitcher = OrderedPCM()
 
     func start(model: String, language: String) {
         guard !active else { return }
@@ -218,6 +220,7 @@ final class Conversation: ObservableObject {
         recording = false
         busy = false
         assistantIndex = nil
+        stitcher = OrderedPCM()
     }
 
     private func capture(_ frame: Data, level: Double) {
@@ -263,7 +266,8 @@ final class Conversation: ObservableObject {
         resetWork()
         busy = true
         let id = generation
-        timeout(id, seconds: 100, message: "回复超时")
+        progress()
+        watchdog(id)
         operation = Task {
             do {
                 if let pcm {
@@ -303,12 +307,20 @@ final class Conversation: ObservableObject {
         try Task.checkCancellation()
     }
 
-    private func timeout(_ id: UUID, seconds: Int, message: String) {
+    private func progress() { lastProgress = Date() }
+
+    /// Ends the turn only when nothing has moved for a while, so long replies are not cut short.
+    private func watchdog(_ id: UUID) {
         deadline = Task {
-            do { try await Task.sleep(for: .seconds(seconds)) } catch { return }
-            guard id == generation else { return }
-            stopReply()
-            status = message
+            while true {
+                do { try await Task.sleep(for: .seconds(1)) } catch { return }
+                guard id == generation else { return }
+                if Date().timeIntervalSince(lastProgress) > 30 {
+                    stopReply()
+                    status = "回复超时"
+                    return
+                }
+            }
         }
     }
 
@@ -317,6 +329,7 @@ final class Conversation: ObservableObject {
         defer { socket.close() }
         let ready = try Socket.decode(await socket.task.receive())
         try check(id)
+        progress()
         guard ready["type"] as? String == "session.created", ready["sample_rate"] as? Int == 16000,
               ready["channels"] as? Int == 1, ready["audio_format"] as? String == "pcm_s16le" else {
             throw VoiceError.message("ASR 音频规格不兼容。")
@@ -330,6 +343,7 @@ final class Conversation: ObservableObject {
         while true {
             let event = try Socket.decode(await socket.task.receive())
             try check(id)
+            progress()
             if event["type"] as? String == "transcription.completed" {
                 let text = (event["text"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
                 return text.isEmpty ? nil : text
@@ -348,22 +362,49 @@ final class Conversation: ObservableObject {
         return socket
     }
 
-    private func receiveSpeech(_ socket: Socket, id: UUID) async throws -> Data {
-        var reply = ReplyPCM()
+    /// Synthesizes one segment on its own connection, handing audio to the player as frames arrive.
+    private func synthesize(_ text: String, segment: Int, socket: Socket?, id: UUID) async throws {
+        var socket = socket
+        var retried = false
         while true {
-            let frame = try await socket.task.receive()
-            try check(id)
-            switch frame {
-            case let .data(pcm):
-                try reply.append(pcm)
-                status = "正在合成语音…"
-            case .string:
-                if try Socket.decode(frame)["type"] as? String == "done" {
-                    return try reply.finish()
+            do {
+                let tts: Socket
+                if let socket { tts = socket } else { tts = try await beginSpeech() }
+                defer { tts.close() }
+                try check(id)
+                try await tts.send(["type": "text", "text": text])
+                try await tts.send(["type": "end"])
+                while true {
+                    let frame = try await tts.task.receive()
+                    try check(id)
+                    progress()
+                    switch frame {
+                    case let .data(pcm):
+                        try deliver(stitcher.append(pcm, segment: segment))
+                    case .string:
+                        if try Socket.decode(frame)["type"] as? String == "done" {
+                            try deliver(stitcher.finish(segment: segment))
+                            return
+                        }
+                    @unknown default:
+                        throw VoiceError.message("未知音频帧。")
+                    }
                 }
-            @unknown default:
-                throw VoiceError.message("未知音频帧。")
+            } catch {
+                // Retrying after part of the segment was heard would repeat it aloud.
+                guard id == generation, !Task.isCancelled, !retried,
+                      !stitcher.hasDelivered(segment: segment) else { throw error }
+                retried = true
+                socket = nil
+                stitcher.discard(segment: segment)
             }
+        }
+    }
+
+    private func deliver(_ chunks: [Data]) throws {
+        for chunk in chunks {
+            try audio.play(chunk)
+            status = "正在朗读"
         }
     }
 
@@ -378,37 +419,44 @@ final class Conversation: ObservableObject {
             "messages": Array(history.suffix(24)), "max_tokens": 512,
             "chat_template_kwargs": ["enable_thinking": false, "reasoning_effort": "off"],
         ])
-        var pending = ""
-        var tts: Socket?
-        var reader: Task<Data, Error>?
+        // Connect to TTS while the model is still thinking, so the first segment goes out at once.
+        let warm = Task { try await beginSpeech() }
+        var splitter = SegmentSplitter()
+        var jobs: [Task<Void, Error>] = []
         defer {
-            reader?.cancel()
-            tts?.close()
+            warm.cancel()
+            jobs.forEach { $0.cancel() }
         }
         while true {
             let frame = try await llm.task.receive()
             try check(id)
+            progress()
+            var segments: [String] = []
             let done: Bool
             if case .string("[DONE]") = frame {
                 done = true
+                segments = splitter.finish()
             } else {
                 done = false
                 let event = try Socket.decode(frame)
                 let choices = event["choices"] as? [[String: Any]]
                 let delta = choices?.first?["delta"] as? [String: Any]
                 if let text = delta?["content"] as? String {
-                    pending += text
                     messages[index].text += text
+                    segments = splitter.feed(text)
                 }
             }
-            while let segment = takeSegment(&pending, final: done) {
-                if tts == nil {
-                    let socket = try await beginSpeech()
+            for text in segments {
+                let number = jobs.count
+                // At most two segments synthesize at once: the one playing and the next.
+                if number >= 2 {
+                    try await jobs[number - 2].value
                     try check(id)
-                    tts = socket
-                    reader = Task { try await receiveSpeech(socket, id: id) }
                 }
-                if let tts { try await tts.send(["type": "text", "text": segment]) }
+                jobs.append(Task {
+                    let socket = number == 0 ? try? await warm.value : nil
+                    try await synthesize(text, segment: number, socket: socket, id: id)
+                })
             }
             if done { break }
         }
@@ -416,43 +464,16 @@ final class Conversation: ObservableObject {
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw VoiceError.message("模型返回空回复。")
         }
-        if let tts, let reader {
-            try await tts.send(["type": "end"])
-            let pcm = try await reader.value
+        for job in jobs {
+            try await job.value
             try check(id)
-            status = "正在朗读"
-            try audio.play(pcm)
-            while audio.hasPendingPlayback {
-                try await Task.sleep(for: .milliseconds(25))
-                try check(id)
-            }
         }
-        try check(id)
+        while audio.hasPendingPlayback {
+            try await Task.sleep(for: .milliseconds(25))
+            try check(id)
+            progress()
+        }
         history.append(["role": "assistant", "content": text])
-    }
-
-    private func takeSegment(_ pending: inout String, final: Bool) -> String? {
-        let boundary = pending.indices.first { index in
-            let character = pending[index]
-            if "。！？!?\n".contains(character) { return true }
-            return character == "." && pending.index(after: index) < pending.endIndex
-                && pending[pending.index(after: index)].isWhitespace
-                && pending[..<index].split(whereSeparator: { $0.isWhitespace }).last?.count ?? 0 > 3
-        }
-        let end: String.Index
-        if let boundary {
-            end = pending.index(after: boundary)
-        } else if pending.count >= 160 {
-            let limit = pending.index(pending.startIndex, offsetBy: 160)
-            end = pending[..<limit].lastIndex(where: { $0.isWhitespace }).map { pending.index(after: $0) } ?? limit
-        } else if final && !pending.isEmpty {
-            end = pending.endIndex
-        } else {
-            return nil
-        }
-        let text = pending[..<end].trimmingCharacters(in: .whitespacesAndNewlines)
-        pending.removeSubrange(..<end)
-        return text.isEmpty ? takeSegment(&pending, final: final) : text
     }
 }
 
