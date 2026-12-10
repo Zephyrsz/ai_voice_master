@@ -7,9 +7,16 @@ struct OrderedPCM {
     private var buffers: [Int: Data] = [:]
     private var carry: [Int: UInt8] = [:]
     private var finished: Set<Int> = []
-    private var delivered: Set<Int> = []
+    private var delivered: [Int: Int] = [:]
+    private var skip: [Int: Int] = [:]
 
     mutating func append(_ data: Data, segment: Int) -> [Data] {
+        var data = data
+        if let pending = skip[segment] {
+            let dropped = min(pending, data.count)
+            data = data.dropFirst(dropped)
+            skip[segment] = pending == dropped ? nil : pending - dropped
+        }
         var bytes = Data()
         if let first = carry.removeValue(forKey: segment) { bytes.append(first) }
         bytes.append(data)
@@ -20,7 +27,7 @@ struct OrderedPCM {
             buffers[segment, default: Data()].append(bytes)
             return []
         }
-        delivered.insert(segment)
+        delivered[segment, default: 0] += bytes.count
         return [bytes]
     }
 
@@ -31,19 +38,20 @@ struct OrderedPCM {
         while finished.contains(head) {
             head += 1
             if let buffered = buffers.removeValue(forKey: head) {
-                delivered.insert(head)
+                delivered[head, default: 0] += buffered.count
                 ready.append(buffered)
             }
         }
         return ready
     }
 
-    func hasDelivered(segment: Int) -> Bool { delivered.contains(segment) }
-
-    mutating func discard(segment: Int) {
+    /// Call before synthesizing a segment again after its connection dropped. Audio already handed
+    /// to the player is skipped in the new rendering, so the listener does not hear it twice.
+    mutating func restart(segment: Int) {
         buffers[segment] = nil
         carry[segment] = nil
         finished.remove(segment)
+        skip[segment] = delivered[segment]
     }
 
     func isComplete(count: Int) -> Bool { head >= count }

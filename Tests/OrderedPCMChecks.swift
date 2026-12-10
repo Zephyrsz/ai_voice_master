@@ -6,10 +6,8 @@ struct OrderedPCMChecks {
         var pcm = OrderedPCM()
         // 队首立即交付
         precondition(pcm.append(Data([1, 2]), segment: 0) == [Data([1, 2])])
-        precondition(pcm.hasDelivered(segment: 0))
         // 后一段先到：缓存
         precondition(pcm.append(Data([9, 9]), segment: 1).isEmpty)
-        precondition(!pcm.hasDelivered(segment: 1))
         // 奇数字节跨帧拼接
         precondition(pcm.append(Data([3, 4, 5]), segment: 0) == [Data([3, 4])])
         precondition(pcm.append(Data([6]), segment: 0) == [Data([5, 6])])
@@ -31,7 +29,7 @@ struct OrderedPCMChecks {
         // 重试：丢弃未交付缓存后重新接收
         var retry = OrderedPCM()
         _ = retry.append(Data([1, 1]), segment: 1)
-        retry.discard(segment: 1)
+        retry.restart(segment: 1)
         _ = retry.append(Data([2, 2]), segment: 1)
         precondition(retry.finish(segment: 0) == [Data([2, 2])])
 
@@ -40,6 +38,19 @@ struct OrderedPCMChecks {
         precondition(odd.append(Data([1, 2, 3]), segment: 0) == [Data([1, 2])])
         precondition(odd.finish(segment: 0).isEmpty)
         precondition(odd.append(Data([4, 5]), segment: 1) == [Data([4, 5])])
+        // 断线续传：已播出的字节在重新合成时跳过，不重复朗读
+        var resume = OrderedPCM()
+        precondition(resume.append(Data([1, 2, 3, 4, 5]), segment: 0) == [Data([1, 2, 3, 4])])
+        resume.restart(segment: 0)
+        precondition(resume.append(Data([9, 9, 9]), segment: 0).isEmpty)
+        precondition(resume.append(Data([9, 6, 7, 8]), segment: 0) == [Data([6, 7])])
+        precondition(resume.finish(segment: 0).isEmpty && resume.isComplete(count: 1))
+        // 排队中的片段重来时，缓存作废且不跳过任何字节
+        var queued = OrderedPCM()
+        _ = queued.append(Data([1, 1, 1, 1]), segment: 1)
+        queued.restart(segment: 1)
+        _ = queued.append(Data([2, 2]), segment: 1)
+        precondition(queued.finish(segment: 0) == [Data([2, 2])])
         print("Ordered PCM checks passed")
     }
 }

@@ -5,8 +5,9 @@
 端上执行轮次检测、会话编排及播放。外部依赖为 Wuying 的 Qwen3-ASR、Qwen4-LLM 和 CosyVoice3 三路 WSS。迁移覆盖和待移植模块见 [ARCHITECTURE.md](ARCHITECTURE.md)。
 
 ```bash
-swiftc VoiceMaster/LocalTurnDetector.swift Tests/LocalTurnDetectorChecks.swift -o /tmp/voice-master-vad-checks
-/tmp/voice-master-vad-checks
+swiftc VoiceMaster/LocalTurnDetector.swift Tests/LocalTurnDetectorChecks.swift -o /tmp/vm-vad && /tmp/vm-vad
+swiftc VoiceMaster/SegmentSplitter.swift Tests/SegmentSplitterChecks.swift -o /tmp/vm-splitter && /tmp/vm-splitter
+swiftc VoiceMaster/OrderedPCM.swift Tests/OrderedPCMChecks.swift -o /tmp/vm-ordered && /tmp/vm-ordered
 xcodebuild -project VoiceMaster.xcodeproj -scheme VoiceMaster -sdk iphonesimulator \
   -derivedDataPath /tmp/voice-master-build CODE_SIGNING_ALLOWED=NO build
 ```

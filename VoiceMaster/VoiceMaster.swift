@@ -133,6 +133,7 @@ final class Conversation: ObservableObject {
     private var retry = false
     private var modelHost = ""
     private var language = "auto"
+    private static let speechConcurrency = 3
     private var lastProgress = Date()
     private var stitcher = OrderedPCM()
 
@@ -365,7 +366,7 @@ final class Conversation: ObservableObject {
     /// Synthesizes one segment on its own connection, handing audio to the player as frames arrive.
     private func synthesize(_ text: String, segment: Int, socket: Socket?, id: UUID) async throws {
         var socket = socket
-        var retried = false
+        var attempts = 0
         while true {
             do {
                 let tts: Socket
@@ -391,12 +392,11 @@ final class Conversation: ObservableObject {
                     }
                 }
             } catch {
-                // Retrying after part of the segment was heard would repeat it aloud.
-                guard id == generation, !Task.isCancelled, !retried,
-                      !stitcher.hasDelivered(segment: segment) else { throw error }
-                retried = true
+                // The gateway drops connections mid-synthesis often enough that one segment must not sink the reply.
+                guard id == generation, !Task.isCancelled, attempts < 2 else { throw error }
+                attempts += 1
                 socket = nil
-                stitcher.discard(segment: segment)
+                stitcher.restart(segment: segment)
             }
         }
     }
@@ -448,9 +448,9 @@ final class Conversation: ObservableObject {
             }
             for text in segments {
                 let number = jobs.count
-                // At most two segments synthesize at once: the one playing and the next.
-                if number >= 2 {
-                    try await jobs[number - 2].value
+                // Synthesis runs slower than playback, so several segments are prepared ahead of the one playing.
+                if number >= Self.speechConcurrency {
+                    try await jobs[number - Self.speechConcurrency].value
                     try check(id)
                 }
                 jobs.append(Task {
