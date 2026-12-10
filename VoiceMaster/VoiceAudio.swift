@@ -8,6 +8,9 @@ final class VoiceAudio {
     private var tapInstalled = false
     private var pendingBuffers = 0
     var hasPendingPlayback: Bool { pendingBuffers > 0 }
+    /// Falls as scheduled audio finishes playing; callers use it to tell playback from a stall.
+    var pendingPlayback: Int { pendingBuffers }
+    var isRunning: Bool { engine?.isRunning == true }
     private(set) var summary = ""
 
     func start(echoCancellation: Bool, frame: @escaping (Data, Double) -> Void) throws {
@@ -50,6 +53,13 @@ final class VoiceAudio {
 
     /// Queues PCM s16le behind whatever is already scheduled, so successive calls play back to back.
     func play(_ data: Data) throws {
+        // Short buffers keep completion callbacks frequent enough to show that playback is advancing.
+        for offset in stride(from: 0, to: data.count, by: 48_000) {
+            try schedule(data.subdata(in: offset..<min(offset + 48_000, data.count)))
+        }
+    }
+
+    private func schedule(_ data: Data) throws {
         let count = data.count / 2
         guard count > 0 else { return }
         guard engine?.isRunning == true,

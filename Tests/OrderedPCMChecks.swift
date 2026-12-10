@@ -51,6 +51,19 @@ struct OrderedPCMChecks {
         queued.restart(segment: 1)
         _ = queued.append(Data([2, 2]), segment: 1)
         precondition(queued.finish(segment: 0) == [Data([2, 2])])
+        // 缓存经 finish 提升为队首并播出后再断线：按已播出的字节数跳过
+        var promoted = OrderedPCM()
+        _ = promoted.append(Data([1, 1, 2, 2]), segment: 1)
+        precondition(promoted.finish(segment: 0) == [Data([1, 1, 2, 2])])
+        promoted.restart(segment: 1)
+        precondition(promoted.append(Data([9, 9, 9, 9, 3, 3]), segment: 1) == [Data([3, 3])])
+        // 重新合成的音频比已播出的还短：不再输出，片段正常结束
+        var shorter = OrderedPCM()
+        _ = shorter.append(Data([1, 1, 2, 2]), segment: 0)
+        shorter.restart(segment: 0)
+        precondition(shorter.append(Data([9, 9]), segment: 0).isEmpty)
+        precondition(shorter.finish(segment: 0).isEmpty && shorter.isComplete(count: 1))
+        precondition(shorter.append(Data([5, 5]), segment: 1) == [Data([5, 5])])
         print("Ordered PCM checks passed")
     }
 }

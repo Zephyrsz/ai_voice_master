@@ -338,6 +338,7 @@ final class Conversation: ObservableObject {
         try await socket.send(["type": "session.update", "language": language, "emotion_enabled": false])
         for offset in stride(from: 0, to: pcm.count, by: 640) {
             try check(id)
+            progress()
             try await socket.task.send(.data(pcm.subdata(in: offset..<min(offset + 640, pcm.count))))
         }
         try await socket.send(["type": "input_audio.commit"])
@@ -393,7 +394,9 @@ final class Conversation: ObservableObject {
                 }
             } catch {
                 // The gateway drops connections mid-synthesis often enough that one segment must not sink the reply.
-                guard id == generation, !Task.isCancelled, attempts < 2 else { throw error }
+                // Only transport failures are worth another connection; protocol and playback errors would repeat.
+                guard id == generation, !Task.isCancelled, attempts < 2,
+                      !(error is VoiceError), !(error is CancellationError) else { throw error }
                 attempts += 1
                 socket = nil
                 stitcher.restart(segment: segment)
@@ -468,10 +471,14 @@ final class Conversation: ObservableObject {
             try await job.value
             try check(id)
         }
-        while audio.hasPendingPlayback {
+        var remaining = audio.pendingPlayback
+        while remaining > 0 {
             try await Task.sleep(for: .milliseconds(25))
             try check(id)
-            progress()
+            guard audio.isRunning else { throw VoiceError.message("音频播放已中断。") }
+            // Only audio actually finishing counts, so a stalled player still trips the watchdog.
+            if audio.pendingPlayback < remaining { progress() }
+            remaining = audio.pendingPlayback
         }
         history.append(["role": "assistant", "content": text])
     }
