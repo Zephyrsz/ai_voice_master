@@ -10,17 +10,17 @@
 		06EFE625B08CBA6EC59A4E24 /* VoiceAudio.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE83F060F318620EF620F847 /* VoiceAudio.swift */; };
 		160DD201408824FBE8D09C47 /* wuying.der in Resources */ = {isa = PBXBuildFile; fileRef = 1238ED03A480D1A9FD109E6E /* wuying.der */; };
 		32614D6AD7E439A7890C89AC /* VoiceMaster.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F70F0489F539203A7A1FBF5 /* VoiceMaster.swift */; };
-		C9A2D3A799C7588240D56734 /* LocalTurnDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87FC82B3337243DCD7E605F3 /* LocalTurnDetector.swift */; };
 		7A8AF3C79744F99176064F0A /* OrderedPCM.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BC658B4626397CD8A110717 /* OrderedPCM.swift */; };
 		81E0EDE1E65018E39AB943AA /* SegmentSplitter.swift in Sources */ = {isa = PBXBuildFile; fileRef = B714FCECADF3E3827708F8BD /* SegmentSplitter.swift */; };
+		C9A2D3A799C7588240D56734 /* LocalTurnDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87FC82B3337243DCD7E605F3 /* LocalTurnDetector.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-		1238ED03A480D1A9FD109E6E /* wuying.der */ = {isa = PBXFileReference; path = wuying.der; sourceTree = "<group>"; };
-		26F3B4DB71AEA6FA8DE02C66 /* VoiceMaster.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = VoiceMaster.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		0BC658B4626397CD8A110717 /* OrderedPCM.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrderedPCM.swift; sourceTree = "<group>"; };
+		1238ED03A480D1A9FD109E6E /* wuying.der */ = {isa = PBXFileReference; lastKnownFileType = file; path = wuying.der; sourceTree = "<group>"; };
+		26F3B4DB71AEA6FA8DE02C66 /* VoiceMaster.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = VoiceMaster.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		2F70F0489F539203A7A1FBF5 /* VoiceMaster.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceMaster.swift; sourceTree = "<group>"; };
 		87FC82B3337243DCD7E605F3 /* LocalTurnDetector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalTurnDetector.swift; sourceTree = "<group>"; };
-		0BC658B4626397CD8A110717 /* OrderedPCM.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrderedPCM.swift; sourceTree = "<group>"; };
 		B714FCECADF3E3827708F8BD /* SegmentSplitter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SegmentSplitter.swift; sourceTree = "<group>"; };
 		BE83F060F318620EF620F847 /* VoiceAudio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceAudio.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -85,8 +85,6 @@
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1430;
-				TargetAttributes = {
-				};
 			};
 			buildConfigurationList = 203A3F1D60608F2D28071C05 /* Build configuration list for PBXProject "VoiceMaster" */;
 			developmentRegion = en;
@@ -224,6 +222,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
+				DEVELOPMENT_TEAM = P94WQ9J2ZC;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Connect to a Voice Master gateway on your local network.";
@@ -245,6 +244,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
+				DEVELOPMENT_TEAM = P94WQ9J2ZC;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Connect to a Voice Master gateway on your local network.";
