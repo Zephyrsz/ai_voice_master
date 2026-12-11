@@ -10,6 +10,9 @@
 		06EFE625B08CBA6EC59A4E24 /* VoiceAudio.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE83F060F318620EF620F847 /* VoiceAudio.swift */; };
 		160DD201408824FBE8D09C47 /* wuying.der in Resources */ = {isa = PBXBuildFile; fileRef = 1238ED03A480D1A9FD109E6E /* wuying.der */; };
 		32614D6AD7E439A7890C89AC /* VoiceMaster.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F70F0489F539203A7A1FBF5 /* VoiceMaster.swift */; };
+		7F6A73D030087EBC3956E94F /* RoleSheets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FC7F2EB37F3623E8518887D /* RoleSheets.swift */; };
+		58520DA90D52F04D4E578052 /* RoleRoom.swift in Sources */ = {isa = PBXBuildFile; fileRef = E99A9344994D8FF9E986C171 /* RoleRoom.swift */; };
+		BC01C84C415A0245D7F71996 /* VoiceRole.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C127E8DA5FF9293EAC254B1 /* VoiceRole.swift */; };
 		7A8AF3C79744F99176064F0A /* OrderedPCM.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BC658B4626397CD8A110717 /* OrderedPCM.swift */; };
 		81E0EDE1E65018E39AB943AA /* SegmentSplitter.swift in Sources */ = {isa = PBXBuildFile; fileRef = B714FCECADF3E3827708F8BD /* SegmentSplitter.swift */; };
 		C9A2D3A799C7588240D56734 /* LocalTurnDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87FC82B3337243DCD7E605F3 /* LocalTurnDetector.swift */; };
@@ -20,6 +23,9 @@
 		1238ED03A480D1A9FD109E6E /* wuying.der */ = {isa = PBXFileReference; lastKnownFileType = file; path = wuying.der; sourceTree = "<group>"; };
 		26F3B4DB71AEA6FA8DE02C66 /* VoiceMaster.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = VoiceMaster.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		2F70F0489F539203A7A1FBF5 /* VoiceMaster.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceMaster.swift; sourceTree = "<group>"; };
+		6FC7F2EB37F3623E8518887D /* RoleSheets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoleSheets.swift; sourceTree = "<group>"; };
+		E99A9344994D8FF9E986C171 /* RoleRoom.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoleRoom.swift; sourceTree = "<group>"; };
+		1C127E8DA5FF9293EAC254B1 /* VoiceRole.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceRole.swift; sourceTree = "<group>"; };
 		87FC82B3337243DCD7E605F3 /* LocalTurnDetector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalTurnDetector.swift; sourceTree = "<group>"; };
 		B714FCECADF3E3827708F8BD /* SegmentSplitter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SegmentSplitter.swift; sourceTree = "<group>"; };
 		BE83F060F318620EF620F847 /* VoiceAudio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceAudio.swift; sourceTree = "<group>"; };
@@ -34,6 +40,9 @@
 				B714FCECADF3E3827708F8BD /* SegmentSplitter.swift */,
 				BE83F060F318620EF620F847 /* VoiceAudio.swift */,
 				2F70F0489F539203A7A1FBF5 /* VoiceMaster.swift */,
+				6FC7F2EB37F3623E8518887D /* RoleSheets.swift */,
+				E99A9344994D8FF9E986C171 /* RoleRoom.swift */,
+				1C127E8DA5FF9293EAC254B1 /* VoiceRole.swift */,
 				1238ED03A480D1A9FD109E6E /* wuying.der */,
 			);
 			path = VoiceMaster;
@@ -149,6 +158,9 @@
 				81E0EDE1E65018E39AB943AA /* SegmentSplitter.swift in Sources */,
 				06EFE625B08CBA6EC59A4E24 /* VoiceAudio.swift in Sources */,
 				32614D6AD7E439A7890C89AC /* VoiceMaster.swift in Sources */,
+				7F6A73D030087EBC3956E94F /* RoleSheets.swift in Sources */,
+				58520DA90D52F04D4E578052 /* RoleRoom.swift in Sources */,
+				BC01C84C415A0245D7F71996 /* VoiceRole.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

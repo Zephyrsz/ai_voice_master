@@ -117,6 +117,7 @@ final class Conversation: ObservableObject {
     @Published var active = false
     @Published var busy = false
     @Published var manual = false
+    @Published private(set) var microphoneReady = false
     @Published var recording = false
     @Published var level = 0.0
 
@@ -134,24 +135,16 @@ final class Conversation: ObservableObject {
     private var modelHost = ""
     private var language = "auto"
     private static let speechConcurrency = 3
-    /// The reply is read aloud, so anything a voice cannot pronounce has to stay out of it.
-    private static let spokenStyle = """
-        你的回复会被直接转换成语音朗读给用户。以下规则优先于其他任何指令：
-        1. 始终使用用户最后一句话所用的语言回答。用户说中文就用中文回答，用户说英文就用英文回答，不要自行切换成别的语言。
-        2. 直接回答，不要复述、翻译或评论用户的问题，也不要提到这些要求。
-        3. 只输出可以朗读的纯文本，不要使用任何 emoji 或表情符号。
-        4. 不要使用 Markdown 或其他排版符号，包括星号、井号、反引号、下划线、破折号列表、编号列表和表格。
-        5. 只使用正常的标点符号：逗号、句号、问号、感叹号、顿号、冒号、分号。
-        6. 需要分点说明时，用“第一”“第二”“另外”“最后”这样的口语连接词，不要用符号表示层级。
-        7. 用自然的口语短句回答，先说结论，除非用户要求详细说明，否则保持简短。
-        8. 网址、代码和公式不适合朗读，请用一句话描述它们的内容。
-        """
+    private(set) var sessionRole: VoiceRole = .maya
     private var lastProgress = Date()
     private var stitcher = OrderedPCM()
 
-    func start(model: String, language: String) {
+    func start(model: String, language: String, role: VoiceRole) {
         guard !active else { return }
         Credentials.provisionBundledToken(for: model)
+        sessionRole = role
+        retry = false
+        level = 0
         active = true
         history = []
         messages = []
@@ -159,7 +152,7 @@ final class Conversation: ObservableObject {
         self.language = language
         status = "准备麦克风…"
         let id = generation
-        operation = Task {
+        operation = Task { [self] in
             let allowed = await AVAudioApplication.requestRecordPermission()
             guard id == generation else { return }
             guard allowed else {
@@ -170,6 +163,7 @@ final class Conversation: ObservableObject {
                 try audio.start(echoCancellation: false) { [weak self] frame, level in
                     DispatchQueue.main.async { self?.capture(frame, level: level) }
                 }
+                microphoneReady = true
                 listen()
             } catch {
                 end(status: error.localizedDescription)
@@ -182,6 +176,7 @@ final class Conversation: ObservableObject {
         active = false
         manual = false
         audio.stop()
+        microphoneReady = false
         self.status = status
     }
 
@@ -423,17 +418,6 @@ final class Conversation: ObservableObject {
         }
     }
 
-    /// Recent history with the speaking rules attached to the latest user turn. The gateway adds its own
-    /// English system prompt, and a second system message makes the model answer Chinese in English.
-    private func spokenMessages() -> [[String: String]] {
-        var recent = Array(history.suffix(24))
-        if let last = recent.lastIndex(where: { $0["role"] == "user" }) {
-            let rules = Self.spokenStyle.replacingOccurrences(of: "\n", with: " ")
-            recent[last]["content"] = "（回复要求：\(rules)）\n\n" + (recent[last]["content"] ?? "")
-        }
-        return recent
-    }
-
     private func answer(_ id: UUID) async throws {
         let index = messages.count
         assistantIndex = index
@@ -442,7 +426,7 @@ final class Conversation: ObservableObject {
         defer { llm.close() }
         try await llm.send([
             "model": "Qwen/Qwen4-35B-A3B-FP8", "stream": true,
-            "messages": spokenMessages(), "max_tokens": 512,
+            "messages": sessionRole.requestMessages(history: history), "max_tokens": 512,
             "chat_template_kwargs": ["enable_thinking": false, "reasoning_effort": "off"],
         ])
         // Connect to TTS while the model is still thinking, so the first segment goes out at once.
@@ -524,51 +508,13 @@ struct VoiceMasterApp: App {
     var body: some Scene {
         WindowGroup {
             NavigationStack {
-                VStack(alignment: .leading, spacing: 14) {
-                    Text(conversation.status).font(.headline)
-                    if conversation.active && !conversation.busy {
-                        ProgressView(value: conversation.level).accessibilityLabel("麦克风音量")
-                    }
-                    ScrollView {
-                        ScrollViewReader { proxy in
-                            LazyVStack(alignment: .leading, spacing: 16) {
-                                ForEach(conversation.messages) { message in
-                                    VStack(alignment: .leading) {
-                                        Text(message.role == "user" ? "你" : "助手").font(.caption)
-                                        Text(message.text.isEmpty ? "…" : message.text)
-                                        if message.stopped { Text("已停止").font(.caption) }
-                                    }.id(message.id)
-                                }
-                            }
-                            .onChange(of: conversation.messages.count) {
-                                if let last = conversation.messages.last { proxy.scrollTo(last.id, anchor: .bottom) }
-                            }
-                        }
-                    }
-                    if conversation.canRetry { Button("重试回复") { conversation.retryReply() } }
-                    if conversation.active {
-                        if conversation.busy { Button("停止回复") { conversation.stopReply() } }
-                        if conversation.manual && !conversation.busy {
-                            Button(conversation.recording ? "提交录音" : "开始录音") { conversation.toggleRecording() }
-                            if !conversation.recording { Button("恢复自动监听") { conversation.useAutomatic() } }
-                        } else if !conversation.manual && !conversation.busy {
-                            Button("切换到手动录音") { conversation.useManual() }
-                        }
-                        Button("结束会话", role: .destructive) { conversation.end() }
-                    } else {
-                        Button("开始会话") { conversation.start(model: models, language: language) }
-                            .buttonStyle(.borderedProminent)
-                    }
-                }
-                .padding()
-                .navigationTitle("Voice Master")
-                .toolbar {
-                    Button("设置") {
-                        Credentials.provisionBundledToken(for: models)
-                        draft.modelToken = Credentials.read("models")
-                        draft.error = false
-                        draft.presented = true
-                    }.disabled(conversation.active)
+                RoleRoom(conversation: conversation) { role in
+                    conversation.start(model: models, language: language, role: role)
+                } settings: {
+                    Credentials.provisionBundledToken(for: models)
+                    draft.modelToken = Credentials.read("models")
+                    draft.error = false
+                    draft.presented = true
                 }
                 .sheet(isPresented: $draft.presented) { settingsView }
             }
