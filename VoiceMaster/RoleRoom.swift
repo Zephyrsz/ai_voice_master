@@ -21,7 +21,7 @@ struct RoleRoom: View {
     }
 
     @State private var library = RoleLibrary()
-    private var role: VoiceRole { conversation.active ? conversation.sessionRole : library.selected }
+    private var role: VoiceRole { conversation.microphoneReady ? conversation.sessionRole : library.selected }
 
     var body: some View {
         GeometryReader { geometry in

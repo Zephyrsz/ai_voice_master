@@ -93,6 +93,7 @@ private struct RoleEditor: View {
 
 struct Transcript: View {
     @ObservedObject var conversation: Conversation
+    @State private var visibleMessage: UUID?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -102,18 +103,28 @@ struct Transcript: View {
                     ContentUnavailableView("还没有转写", systemImage: "text.quote",
                         description: Text("开口说完一句话后，你和角色的对话会显示在这里。"))
                 } else {
-                    ScrollView {
-                        LazyVStack(alignment: .leading, spacing: 20) {
-                            ForEach(conversation.messages) { message in
-                                VStack(alignment: .leading, spacing: 6) {
-                                    Text(message.role == "user" ? "你" : conversation.sessionRole.name)
-                                        .font(.subheadline.bold()).foregroundStyle(.secondary)
-                                    Text(message.text.isEmpty ? "…" : message.text).textSelection(.enabled)
-                                    if message.stopped { Text("已停止").font(.caption).foregroundStyle(.secondary) }
+                    ScrollViewReader { proxy in
+                        ScrollView {
+                            LazyVStack(alignment: .leading, spacing: 20) {
+                                ForEach(conversation.messages) { message in
+                                    VStack(alignment: .leading, spacing: 6) {
+                                        Text(message.role == "user" ? "你" : conversation.sessionRole.name)
+                                            .font(.subheadline.bold()).foregroundStyle(.secondary)
+                                        Text(message.text.isEmpty ? "…" : message.text).textSelection(.enabled)
+                                        if message.stopped { Text("已停止").font(.caption).foregroundStyle(.secondary) }
+                                    }
+                                    .accessibilityElement(children: .combine)
+                                    .id(message.id)
                                 }
-                                .accessibilityElement(children: .combine)
-                            }
-                        }.frame(maxWidth: .infinity, alignment: .leading).padding()
+                            }.scrollTargetLayout().frame(maxWidth: .infinity, alignment: .leading).padding()
+                        }
+                        .scrollPosition(id: $visibleMessage, anchor: .bottom)
+                        .onAppear {
+                            if let last = conversation.messages.last { proxy.scrollTo(last.id, anchor: .bottom) }
+                        }
+                        .onChange(of: conversation.messages.last?.id) { previous, next in
+                            if visibleMessage == previous, let next { proxy.scrollTo(next, anchor: .bottom) }
+                        }
                     }
                 }
             }

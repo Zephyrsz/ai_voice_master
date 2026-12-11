@@ -142,12 +142,9 @@ final class Conversation: ObservableObject {
     func start(model: String, language: String, role: VoiceRole) {
         guard !active else { return }
         Credentials.provisionBundledToken(for: model)
-        sessionRole = role
         retry = false
         level = 0
         active = true
-        history = []
-        messages = []
         modelHost = model
         self.language = language
         status = "准备麦克风…"
@@ -163,6 +160,9 @@ final class Conversation: ObservableObject {
                 try audio.start(echoCancellation: false) { [weak self] frame, level in
                     DispatchQueue.main.async { self?.capture(frame, level: level) }
                 }
+                sessionRole = role
+                history = []
+                messages = []
                 microphoneReady = true
                 listen()
             } catch {
