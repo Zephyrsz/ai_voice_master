@@ -1,9 +1,41 @@
 import Foundation
 
+enum RoleVoice: String, CaseIterable, Codable {
+    case kokoroEnglish = "af_heartA"
+    case qwenEnglish = "en-1"
+    case qwenJapanese = "jp-1"
+
+    var title: String {
+        switch self {
+        case .kokoroEnglish: "Kokoro · 美式英语"
+        case .qwenEnglish: "Qwen3-TTS · 英语"
+        case .qwenJapanese: "Qwen3-TTS · 日语"
+        }
+    }
+}
+
+enum SpeechLanguage: String, CaseIterable, Codable {
+    case auto = "Auto"
+    case chinese = "Chinese"
+    case english = "English"
+    case japanese = "Japanese"
+
+    var title: String {
+        switch self {
+        case .auto: "自动"
+        case .chinese: "中文"
+        case .english: "英语"
+        case .japanese: "日语"
+        }
+    }
+}
+
 struct VoiceRole: Codable, Equatable, Identifiable {
     let id: UUID
     var name: String
     var instructions: String
+    var voice: RoleVoice = .qwenEnglish
+    var speechLanguage: SpeechLanguage = .auto
 
     static let maya = VoiceRole(
         id: UUID(uuidString: "4B9036FD-3D0C-4CB1-B4A0-7D46E75BCBDF")!,
@@ -35,6 +67,28 @@ struct VoiceRole: Codable, Equatable, Identifiable {
             \(utterance)
             """
         return recent
+    }
+}
+
+extension VoiceRole {
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        id = try values.decode(UUID.self, forKey: .id)
+        name = try values.decode(String.self, forKey: .name)
+        instructions = try values.decode(String.self, forKey: .instructions)
+        // A missing or unrecognized voice must not invalidate the entire saved library.
+        let savedVoice = try? values.decode(RoleVoice.self, forKey: .voice)
+        voice = savedVoice ?? .qwenEnglish
+        if let language = try? values.decode(SpeechLanguage.self, forKey: .speechLanguage) {
+            speechLanguage = language
+        } else if !values.contains(.speechLanguage) {
+            // Previous Qwen presets always specified the matching language.
+            switch savedVoice {
+            case .qwenEnglish: speechLanguage = .english
+            case .qwenJapanese: speechLanguage = .japanese
+            default: speechLanguage = .auto
+            }
+        }
     }
 }
 

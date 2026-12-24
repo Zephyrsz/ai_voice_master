@@ -360,38 +360,36 @@ final class Conversation: ObservableObject {
         }
     }
 
-    private func beginSpeech() async throws -> Socket {
-        let socket = try open(modelHost, "/tts/cosyvoice", "models")
-        try await socket.send(["type": "start"])
-        let format = try Socket.decode(await socket.task.receive())
-        guard format["type"] as? String == "audio_format", format["sample_rate"] as? Int == 24000,
-              format["channels"] as? Int == 1, format["format"] as? String == "pcm_s16le" else {
-            throw VoiceError.message("TTS 音频规格不兼容。")
-        }
-        return socket
-    }
-
     /// Synthesizes one segment on its own connection and queues its audio for playback once complete.
-    private func synthesize(_ text: String, segment: Int, socket: Socket?, id: UUID) async throws {
+    private func synthesize(_ text: String, speech: SpeechSynthesis, segment: Int, socket: Socket?, id: UUID) async throws {
         var socket = socket
         var attempts = 0
         while true {
             do {
-                let tts: Socket
-                if let socket { tts = socket } else { tts = try await beginSpeech() }
-                defer { tts.close() }
                 try check(id)
-                try await tts.send(["type": "text", "text": text])
-                try await tts.send(["type": "end"])
+                let tts = try socket ?? open(modelHost, speech.path, "models")
+                defer { tts.close() }
+                try await tts.send(speech.request(text: text))
+                let format = try Socket.decode(await tts.task.receive())
+                try check(id)
+                guard SpeechSynthesis.acceptsFormat(format) else {
+                    throw VoiceError.message("TTS 音频规格不兼容。")
+                }
+                progress()
+                var byteCount = 0
                 while true {
                     let frame = try await tts.task.receive()
                     try check(id)
                     progress()
                     switch frame {
                     case let .data(pcm):
+                        byteCount += pcm.count
                         stitcher.append(pcm, segment: segment)
                     case .string:
-                        if try Socket.decode(frame)["type"] as? String == "done" {
+                        if try Socket.decode(frame)["type"] as? String == "response.completed" {
+                            guard byteCount > 0, byteCount.isMultiple(of: 2) else {
+                                throw VoiceError.message("TTS 未返回完整音频。")
+                            }
                             try deliver(stitcher.finish(segment: segment))
                             return
                         }
@@ -422,19 +420,19 @@ final class Conversation: ObservableObject {
         let index = messages.count
         assistantIndex = index
         messages.append(Message(role: "assistant", text: ""))
-        let llm = try open(modelHost, "/ws/v1/chat/completions", "models")
+        let llm = try open(modelHost, MuseChat.path, "models")
         defer { llm.close() }
-        try await llm.send([
-            "model": "Qwen/Qwen4-35B-A3B-FP8", "stream": true,
-            "messages": sessionRole.requestMessages(history: history), "max_tokens": 512,
-            "chat_template_kwargs": ["enable_thinking": false, "reasoning_effort": "off"],
-        ])
-        // Connect to TTS while the model is still thinking, so the first segment goes out at once.
-        let warm = Task { try await beginSpeech() }
+        let request = MuseChat.request(messages: sessionRole.requestMessages(history: history))
+        try await llm.send(request)
+        try check(id)
+        // Opening the socket starts the handshake while Muse generates the first sentence.
+        let speech = SpeechSynthesis(role: sessionRole)
+        let warm = try open(modelHost, speech.path, "models")
+        var stream = MuseChat()
         var splitter = SegmentSplitter()
         var jobs: [Task<Void, Error>] = []
         defer {
-            warm.cancel()
+            warm.close()
             jobs.forEach { $0.cancel() }
         }
         while true {
@@ -445,13 +443,12 @@ final class Conversation: ObservableObject {
             let done: Bool
             if case .string("[DONE]") = frame {
                 done = true
+                try stream.finish()
                 segments = splitter.finish()
             } else {
                 done = false
-                let event = try Socket.decode(frame)
-                let choices = event["choices"] as? [[String: Any]]
-                let delta = choices?.first?["delta"] as? [String: Any]
-                if let text = delta?["content"] as? String {
+                let text = try stream.receive(Socket.decode(frame))
+                if !text.isEmpty {
                     messages[index].text += text
                     segments = splitter.feed(text)
                 }
@@ -464,16 +461,13 @@ final class Conversation: ObservableObject {
                     try check(id)
                 }
                 jobs.append(Task {
-                    let socket = number == 0 ? try? await warm.value : nil
-                    try await synthesize(text, segment: number, socket: socket, id: id)
+                    try await synthesize(text, speech: speech, segment: number,
+                                         socket: number == 0 ? warm : nil, id: id)
                 })
             }
             if done { break }
         }
         let text = messages[index].text
-        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            throw VoiceError.message("模型返回空回复。")
-        }
         for job in jobs {
             try await job.value
             try check(id)

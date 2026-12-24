@@ -24,9 +24,9 @@ flowchart LR
     VAD --> Coordinator
     Capture --> ASR[Qwen3 ASR]
     ASR --> Coordinator[ConversationCoordinator]
-    Coordinator --> LLM[Qwen4 LLM]
+    Coordinator --> LLM[Muse-Glimmer]
     LLM --> Coordinator
-    Coordinator --> TTS[CosyVoice3 TTS]
+    Coordinator --> TTS[角色音色对应的 TTS]
     TTS --> Player[AudioPlayback]
     Player -->|播放进度| Coordinator
     Coordinator --> UI[SwiftUI 对话页面]
@@ -58,15 +58,22 @@ SwiftUI 的 MainActor ViewModel 发送用户操作、展示协调器快照。协
 
 ## 4. Wuying 协议
 
-三路使用 demo_wuying/API.md 记录的 WSS 网关和 Bearer 鉴权。文本帧为 UTF-8 JSON，音频为裸二进制。每轮独立建立 ASR 和 LLM 连接。回答切成片段，每个片段一次独立的 TTS 请求，最多 3 个并发。每个片段的音频完整合成后才进入播放队列，按片段顺序首尾相接播放。
+三个阶段共用 Wuying WSS 网关和 Bearer 鉴权。Muse 请求遵循 demo_wuying/muse_reasoning_effort.py，语音合成遵循 client.py 和 qwen3_tts_multivoice.py。文本帧为 UTF-8 JSON，音频为裸二进制。每轮独立建立 ASR 和 LLM 连接。回答切成片段，每个片段一次独立的 TTS 请求，最多 3 个并发。每个片段的音频完整合成后才进入播放队列，按片段顺序首尾相接播放。
 
 | 服务 | 客户端流程 | 完成依据 |
 |---|---|---|
 | Qwen3-ASR /asr/v1/realtime | 等 session.created，发送 session.update，再发送 16 kHz 单声道 PCM s16le，20 ms / 640 字节一帧。VAD 定稿后发送所选音频，手动模式则在松手后结束录音。排空发送队列，再发 input_audio.commit | transcription.completed。仅非空最终转写驱动 LLM。语言首选 auto，情绪标签默认关闭 |
-| Qwen4-LLM /ws/v1/chat/completions | 每轮发送 messages 和 stream=true。按序追加 choices[0].delta.content，容许只有角色或结束原因的帧 | 独立 [DONE]。提前断开按失败处理 |
-| CosyVoice3 /tts/cosyvoice | 每个片段一条连接：发 start，等待 audio_format，发一个 text 帧和 end，收齐该片段的全部音频后投递播放。LLM 请求发出时预建首条连接。连接中断时该片段最多重试 2 次，断线前收到的不完整音频作废 | done 表示该片段合成完成，全部片段完成且播放器排空后才结束语音播放 |
+| Muse-Glimmer /meta/ws/v1/chat/completions | 使用 `meta-models/Muse-Glimmer-1.5-30B-NVFP4`，发送 messages、stream=true、temperature=0、max_tokens=512、reasoning_effort=none。校验模型标识，只朗读 `choices[0].delta.content` | 独立 [DONE]，模型已确认且正文非空。提前断开按失败处理 |
+| Kokoro /tts/kokoro | 发 `response.create`，带 text、voice=`af_heartA` 和 language=`en-us`。收到 `response.audio.started` 后接收 PCM | `response.completed` |
+| Qwen3-TTS /tts/qwen3 | 同 Kokoro 协议，voice 为 `en-1` 或 `jp-1`，language 可独立选择 `Auto`、`Chinese`、`English` 或 `Japanese` | `response.completed` |
 
-在开始会话时准备首个 ASR 连接。建连期间显示准备中，连接可用后启用录音操作。首版按协议校验 TTS 返回的 24 kHz 单声道 PCM s16le，将实际协商规格交给播放器。LLM 文本立即显示，由 SegmentSplitter 按中英文句末标点增量切句，处理常见缩写和小数。首段在逗号处提前切出以压低首音延迟，单段上限 80 个字符，过短的片段并入下一段，收到 [DONE] 时冲刷尾段。OrderedPCM 收集并发合成的音频，按片段顺序整段交付播放，停顿只出现在片段之间。开始对话时固定所选角色的名字和指引。每轮及重试都在最近 24 条历史的副本上，把该角色和纯文本朗读要求附到本轮用户发言之前。网关已有系统提示，客户端沿用单系统消息协议。转写与原始历史只保留真实发言。2026-12-10 从开发机实测：发出文本后约 1 秒收到首个音频帧，网关在 end 之前即回传音频；建连加 start 握手约 1.5 秒，偶尔 5 秒；合成速度约为播放速度的 1/2 到 1/4；约三分之一的连接在合成中途断开。
+角色库保存在 `voice.roles.v1`。新角色默认使用 `en-1` 和 `Auto`。CosyVoice 已停用，旧版使用该服务、缺少音色或音色未知的角色会采用新默认值。已选 Kokoro 或 Qwen3-TTS 的角色保留原音色。旧版明确选择 Qwen3-TTS 音色但没有独立语言设置时，沿用该音色原先的朗读语言。
+
+开始对话时固定角色的名字、指引、音色和朗读语言。朗读语言与 ASR 识别语言、LLM 提示词相互独立。每轮及重试都在最近 24 条历史的副本上，把角色和纯文本朗读要求附到本轮用户发言之前。网关已有系统提示。Muse 的 `none` 选项使用最低推理强度并由网关隐藏推理字段。客户端也只提取正文，转写与原始历史只保留真实发言。
+
+LLM 请求发出后预建第一条 TTS 连接。SegmentSplitter 按中英文句末标点增量切句，处理常见缩写和小数。首段可在逗号处提前切出，单段上限 80 个字符，过短的片段并入下一段，收到 [DONE] 时处理尾段。
+
+每段都校验 24 kHz 单声道 PCM s16le 格式，完成时检查非空且具有完整的 16 位采样。每段连接中断最多重试 2 次，丢弃未完成的音频并沿用同一音色和朗读语言。OrderedPCM 按片段顺序整段交付播放。
 
 ## 5. 状态和取消
 

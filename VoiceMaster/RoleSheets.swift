@@ -20,11 +20,15 @@ struct RolePicker: View {
                         } label: {
                             HStack {
                                 Image(systemName: role.id == library.selectedID ? "checkmark.circle.fill" : "circle")
-                                Text(role.name).foregroundStyle(.primary)
+                                    .foregroundStyle(.tint)
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(role.name).foregroundStyle(.primary)
+                                    Text(role.voice.title).font(.subheadline).foregroundStyle(.secondary)
+                                }
                                 Spacer()
                             }.frame(minHeight: 44).contentShape(Rectangle())
                         }
-                        .buttonStyle(.borderless)
+                        .buttonStyle(.plain)
                         .accessibilityAddTraits(role.id == library.selectedID ? .isSelected : [])
                         Button { draft = role } label: {
                             Image(systemName: "pencil").frame(width: 44, height: 44)
@@ -63,6 +67,26 @@ private struct RoleEditor: View {
         NavigationStack {
             Form {
                 Section("名字") { TextField("角色名字", text: $draft.name) }
+                Section {
+                    Picker("音色", selection: $draft.voice) {
+                        ForEach(RoleVoice.allCases, id: \.self) { voice in
+                            Text(voice.title).tag(voice)
+                        }
+                    }
+                    .pickerStyle(.menu)
+                    if draft.voice != .kokoroEnglish {
+                        Picker("朗读语言", selection: $draft.speechLanguage) {
+                            ForEach(SpeechLanguage.allCases, id: \.self) { language in
+                                Text(language.title).tag(language)
+                            }
+                        }
+                        .pickerStyle(.menu)
+                    }
+                } footer: {
+                    Text(draft.voice == .kokoroEnglish
+                         ? "Kokoro 固定使用美式英语朗读。"
+                         : "音色和朗读语言可分别选择。要让角色用指定语言回答，请在角色提示词中说明。")
+                }
                 Section {
                     TextEditor(text: $draft.instructions)
                         .frame(minHeight: 200)
