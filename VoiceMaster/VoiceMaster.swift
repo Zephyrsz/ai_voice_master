@@ -2,72 +2,6 @@ import AVFoundation
 import Security
 import SwiftUI
 
-enum VoiceError: LocalizedError {
-    case message(String)
-    var errorDescription: String? {
-        if case let .message(text) = self { return text }
-        return nil
-    }
-}
-
-struct Socket {
-    let task: URLSessionWebSocketTask
-
-    init(host: String, path: String, token: String) throws {
-        guard let url = URL(string: host + path), url.scheme == "wss", url.host != nil else {
-            throw VoiceError.message("请输入有效的 WSS 网关地址。")
-        }
-        var request = URLRequest(url: url, timeoutInterval: 30)
-        request.setValue("Bearer " + token, forHTTPHeaderField: "Authorization")
-        task = GatewayTrust.session.webSocketTask(with: request)
-        task.resume()
-    }
-
-    func send(_ json: [String: Any]) async throws {
-        let data = try JSONSerialization.data(withJSONObject: json)
-        try await task.send(.string(String(decoding: data, as: UTF8.self)))
-    }
-
-    func close() { task.cancel(with: .goingAway, reason: nil) }
-
-    static func decode(_ frame: URLSessionWebSocketTask.Message) throws -> [String: Any] {
-        guard case let .string(text) = frame,
-              let json = try JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any] else {
-            throw VoiceError.message("服务器返回了无效的消息。")
-        }
-        if json["type"] as? String == "error" || json["error"] != nil {
-            throw VoiceError.message("服务无法完成当前请求。")
-        }
-        return json
-    }
-}
-
-final class GatewayTrust: NSObject, URLSessionDelegate {
-    static let session = URLSession(configuration: .ephemeral, delegate: GatewayTrust(), delegateQueue: nil)
-
-    func urlSession(
-        _ session: URLSession, didReceive challenge: URLAuthenticationChallenge,
-        completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void
-    ) {
-        guard challenge.protectionSpace.host == "8.219.245.79",
-              challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodServerTrust,
-              let trust = challenge.protectionSpace.serverTrust,
-              let url = Bundle.main.url(forResource: "wuying", withExtension: "der"),
-              let bytes = try? Data(contentsOf: url),
-              let anchor = SecCertificateCreateWithData(nil, bytes as CFData) else {
-            completionHandler(.performDefaultHandling, nil)
-            return
-        }
-        guard SecTrustSetAnchorCertificates(trust, [anchor] as CFArray) == errSecSuccess,
-              SecTrustSetAnchorCertificatesOnly(trust, true) == errSecSuccess,
-              SecTrustEvaluateWithError(trust, nil) else {
-            completionHandler(.cancelAuthenticationChallenge, nil)
-            return
-        }
-        completionHandler(.useCredential, URLCredential(trust: trust))
-    }
-}
-
 enum Credentials {
     private static let query: [String: Any] = [
         kSecClass as String: kSecClassGenericPassword,
@@ -360,15 +294,8 @@ final class Conversation: ObservableObject {
         }
     }
 
-    private func beginSpeech() async throws -> Socket {
-        let socket = try open(modelHost, "/tts/cosyvoice", "models")
-        try await socket.send(["type": "start"])
-        let format = try Socket.decode(await socket.task.receive())
-        guard format["type"] as? String == "audio_format", format["sample_rate"] as? Int == 24000,
-              format["channels"] as? Int == 1, format["format"] as? String == "pcm_s16le" else {
-            throw VoiceError.message("TTS 音频规格不兼容。")
-        }
-        return socket
+    private func beginSpeech() throws -> Socket {
+        try open(modelHost, WuyingModels.ttsPath, "models")
     }
 
     /// Synthesizes one segment on its own connection and queues its audio for playback once complete.
@@ -378,29 +305,25 @@ final class Conversation: ObservableObject {
         while true {
             do {
                 let tts: Socket
-                if let socket { tts = socket } else { tts = try await beginSpeech() }
+                if let socket { tts = socket } else { tts = try beginSpeech() }
                 defer { tts.close() }
                 try check(id)
-                try await tts.send(["type": "text", "text": text])
-                try await tts.send(["type": "end"])
+                try await tts.send(WuyingModels.speech(text))
+                var response = QwenSpeech()
                 while true {
                     let frame = try await tts.task.receive()
                     try check(id)
                     progress()
-                    switch frame {
-                    case let .data(pcm):
+                    if let pcm = try response.receive(frame) {
                         stitcher.append(pcm, segment: segment)
-                    case .string:
-                        if try Socket.decode(frame)["type"] as? String == "done" {
-                            try deliver(stitcher.finish(segment: segment))
-                            return
-                        }
-                    @unknown default:
-                        throw VoiceError.message("未知音频帧。")
+                    }
+                    if response.completed {
+                        try deliver(stitcher.finish(segment: segment))
+                        return
                     }
                 }
             } catch {
-                // The gateway drops connections mid-synthesis often enough that one segment must not sink the reply.
+                // A transport interruption discards partial audio before retrying this segment.
                 // Only transport failures are worth another connection; protocol and playback errors would repeat.
                 guard id == generation, !Task.isCancelled, attempts < 2,
                       !(error is VoiceError), !(error is CancellationError) else { throw error }
@@ -422,15 +345,12 @@ final class Conversation: ObservableObject {
         let index = messages.count
         assistantIndex = index
         messages.append(Message(role: "assistant", text: ""))
-        let llm = try open(modelHost, "/ws/v1/chat/completions", "models")
+        let llm = try open(modelHost, WuyingModels.llmPath, "models")
         defer { llm.close() }
-        try await llm.send([
-            "model": "Qwen/Qwen4-35B-A3B-FP8", "stream": true,
-            "messages": sessionRole.requestMessages(history: history), "max_tokens": 512,
-            "chat_template_kwargs": ["enable_thinking": false, "reasoning_effort": "off"],
-        ])
+        try await llm.send(WuyingModels.reply(messages: sessionRole.requestMessages(history: history)))
+        var reply = MuseReply()
         // Connect to TTS while the model is still thinking, so the first segment goes out at once.
-        let warm = Task { try await beginSpeech() }
+        let warm = Task { try beginSpeech() }
         var splitter = SegmentSplitter()
         var jobs: [Task<Void, Error>] = []
         defer {
@@ -442,20 +362,12 @@ final class Conversation: ObservableObject {
             try check(id)
             progress()
             var segments: [String] = []
-            let done: Bool
-            if case .string("[DONE]") = frame {
-                done = true
-                segments = splitter.finish()
-            } else {
-                done = false
-                let event = try Socket.decode(frame)
-                let choices = event["choices"] as? [[String: Any]]
-                let delta = choices?.first?["delta"] as? [String: Any]
-                if let text = delta?["content"] as? String {
-                    messages[index].text += text
-                    segments = splitter.feed(text)
-                }
+            let text = try reply.receive(frame)
+            if !text.isEmpty {
+                messages[index].text += text
+                segments = splitter.feed(text)
             }
+            if reply.completed { segments += splitter.finish() }
             for text in segments {
                 let number = jobs.count
                 // Synthesis runs slower than playback, so several segments are prepared ahead of the one playing.
@@ -468,7 +380,7 @@ final class Conversation: ObservableObject {
                     try await synthesize(text, segment: number, socket: socket, id: id)
                 })
             }
-            if done { break }
+            if reply.completed { break }
         }
         let text = messages[index].text
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {

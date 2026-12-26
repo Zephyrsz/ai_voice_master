@@ -18,8 +18,8 @@ struct VoiceRole: Codable, Equatable, Identifiable {
 
     var isEnglishTutor: Bool { id == Self.maya.id && instructions == Self.maya.instructions }
 
-    // Wuying already supplies a system message. Add the session instructions only to
-    // the outgoing turn so the transcript and reusable history keep the original words.
+    // Keep the existing gateway-compatible role envelope on outgoing turns only,
+    // so transcripts and reusable history retain the original words.
     func requestMessages(history: [[String: String]]) -> [[String: String]] {
         var recent = Array(history.suffix(24))
         guard let last = recent.indices.last, recent[last]["role"] == "user",

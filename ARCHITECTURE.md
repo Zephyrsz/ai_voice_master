@@ -24,9 +24,9 @@ flowchart LR
     VAD --> Coordinator
     Capture --> ASR[Qwen3 ASR]
     ASR --> Coordinator[ConversationCoordinator]
-    Coordinator --> LLM[Qwen4 LLM]
+    Coordinator --> LLM[Muse-Glimmer LLM]
     LLM --> Coordinator
-    Coordinator --> TTS[CosyVoice3 TTS]
+    Coordinator --> TTS[Qwen3-TTS Base]
     TTS --> Player[AudioPlayback]
     Player -->|播放进度| Coordinator
     Coordinator --> UI[SwiftUI 对话页面]
@@ -58,15 +58,17 @@ SwiftUI 的 MainActor ViewModel 发送用户操作、展示协调器快照。协
 
 ## 4. Wuying 协议
 
-三路使用 demo_wuying/API.md 记录的 WSS 网关和 Bearer 鉴权。文本帧为 UTF-8 JSON，音频为裸二进制。每轮独立建立 ASR 和 LLM 连接。回答切成片段，每个片段一次独立的 TTS 请求，最多 3 个并发。每个片段的音频完整合成后才进入播放队列，按片段顺序首尾相接播放。
+三路使用 Wuying WSS 网关和 Bearer 鉴权。LLM 与 TTS 对齐本机 demo_wuying_1 的 Muse 和 Qwen3-TTS Base 配置。文本帧为 UTF-8 JSON，音频为裸二进制。每轮独立建立 ASR 和 LLM 连接。回答切成片段，每个片段一次独立的 TTS 请求，最多 3 个并发。每个片段的音频完整合成后才进入播放队列，按片段顺序首尾相接播放。
 
 | 服务 | 客户端流程 | 完成依据 |
 |---|---|---|
 | Qwen3-ASR /asr/v1/realtime | 等 session.created，发送 session.update，再发送 16 kHz 单声道 PCM s16le，20 ms / 640 字节一帧。VAD 定稿后发送所选音频，手动模式则在松手后结束录音。排空发送队列，再发 input_audio.commit | transcription.completed。仅非空最终转写驱动 LLM。语言首选 auto，情绪标签默认关闭 |
-| Qwen4-LLM /ws/v1/chat/completions | 每轮发送 messages 和 stream=true。按序追加 choices[0].delta.content，容许只有角色或结束原因的帧 | 独立 [DONE]。提前断开按失败处理 |
-| CosyVoice3 /tts/cosyvoice | 每个片段一条连接：发 start，等待 audio_format，发一个 text 帧和 end，收齐该片段的全部音频后投递播放。LLM 请求发出时预建首条连接。连接中断时该片段最多重试 2 次，断线前收到的不完整音频作废 | done 表示该片段合成完成，全部片段完成且播放器排空后才结束语音播放 |
+| Muse-Glimmer /meta/ws/v1/chat/completions | 模型 meta-models/Muse-Glimmer-1.5-30B-NVFP4，stream=true，max_tokens=512，reasoning_effort=none。每轮发送所选角色及最近历史。校验模型标识，只消费 choices[0].delta.content，忽略推理字段和 usage 帧 | 独立 [DONE]，并已确认模型身份。提前断开按失败处理 |
+| Qwen3-TTS Base /tts/qwen3 | 每个片段一条连接，发送 response.create，包含 text、language=Auto、voice=en-1。response.audio.started 必须确认为 24 kHz 单声道 pcm_s16le，随后接收二进制音频。LLM 请求发出时预建首条连接。传输中断时该片段最多重试 2 次，丢弃不完整音频；协议和服务错误直接报告 | response.completed，且收到非空、完整采样的 PCM。所有片段及播放队列排空后结束 |
 
-在开始会话时准备首个 ASR 连接。建连期间显示准备中，连接可用后启用录音操作。首版按协议校验 TTS 返回的 24 kHz 单声道 PCM s16le，将实际协商规格交给播放器。LLM 文本立即显示，由 SegmentSplitter 按中英文句末标点增量切句，处理常见缩写和小数。首段在逗号处提前切出以压低首音延迟，单段上限 80 个字符，过短的片段并入下一段，收到 [DONE] 时冲刷尾段。OrderedPCM 收集并发合成的音频，按片段顺序整段交付播放，停顿只出现在片段之间。开始对话时固定所选角色的名字和指引。每轮及重试都在最近 24 条历史的副本上，把该角色和纯文本朗读要求附到本轮用户发言之前。网关已有系统提示，客户端沿用单系统消息协议。转写与原始历史只保留真实发言。2026-12-10 从开发机实测：发出文本后约 1 秒收到首个音频帧，网关在 end 之前即回传音频；建连加 start 握手约 1.5 秒，偶尔 5 秒；合成速度约为播放速度的 1/2 到 1/4；约三分之一的连接在合成中途断开。
+麦克风准备成功后开始监听。每轮识别定稿后建立 ASR 和 LLM 连接。LLM 文本立即显示，由 SegmentSplitter 按中英文句末标点增量切句。OrderedPCM 收集最多 3 路并发合成的音频，按原片段顺序整段交付给固定 24 kHz 单声道播放器。开始对话时固定角色名字和指引，每轮及重试在最近 24 条历史的副本上追加角色和纯文本朗读要求。转写与原始历史保留真实发言。
+
+Muse 的 reasoning_effort=none 按参考部署隐藏推理输出，服务端内部使用 low。客户端也只将 delta.content 送入转写与 TTS。识别语言与 TTS 的 Auto 独立，Auto 按生成文本决定语言，音色固定为参考默认 en-1。
 
 ## 5. 状态和取消
 
@@ -79,7 +81,7 @@ SwiftUI 的 MainActor ViewModel 发送用户操作、展示协调器快照。协
 
 ## 6. 凭据与真机联调
 
-开发版从 Keychain 读取调试时录入的 Bearer 凭据。使用针对网关的证书信任配置，检查服务身份；公开发布前移到公开受信的域名证书和可撤销的会话凭据。诊断日志记录阶段、错误码与耗时，默认省略凭据、对话文本和原始音频。当前网关配置了美式英语系统提示，中文识别、同语言回复与朗读分别做真机验证，并据此确认是否要调整网关提示。
+开发版从 Keychain 读取调试时录入的 Bearer 凭据。使用针对网关的证书信任配置，检查服务身份；公开发布前移到公开受信的域名证书和可撤销的会话凭据。诊断日志记录阶段、错误码与耗时，默认省略凭据、对话文本和原始音频。模型接口的自动检查覆盖 Muse 模型身份、完整结束帧、Maya 角色请求、中英文 TTS 音频格式与非静音数据，以及并发片段的有序交付。手机麦克风和扬声器的实际听感继续通过真机验证。
 
 ## 7. 验收
 
